@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 88" width="336" height="88" role="img" aria-label="vanillaOS">
+  <g transform="translate(8, 11) scale(0.072) translate(-200, -170)" fill="none" stroke="#0A0A0A" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M769,468 A266,266 0 1,1 237,468 A266,266 0 1,1 769,468"/>
+    <path d="M493,769 L887.3,1025.1 A57,57 0 0,0 970.4,952.1 L786,560"/>
+  </g>
+  <text x="86" y="61" fill="#0A0A0A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" letter-spacing="-1.2"><tspan font-weight="700">vanilla</tspan><tspan font-weight="300">OS</tspan></text>
+</svg>
