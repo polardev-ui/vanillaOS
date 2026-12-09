@@ -10,7 +10,7 @@ struct CompassplateView: View {
 
     var body: some View {
         ZStack {
-            Color(hex: 0x071316).ignoresSafeArea()
+            Color(red: 0.027, green: 0.075, blue: 0.086).ignoresSafeArea()
             if let player {
                 VideoPlayer(player: player)
                     .ignoresSafeArea()
@@ -18,7 +18,7 @@ struct CompassplateView: View {
                 VStack(spacing: 28) {
                     Image(systemName: "safari.fill")
                         .font(.system(size: 72))
-                        .foregroundStyle(Color(hex: 0x29DFEB))
+                        .foregroundStyle(Color(red: 0.161, green: 0.875, blue: 0.922))
                     Text("compassplate for Apple TV")
                         .font(.system(size: 46, weight: .bold))
                         .foregroundStyle(.white)

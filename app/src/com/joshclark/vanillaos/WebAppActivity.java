@@ -19,7 +19,7 @@ public class WebAppActivity extends Activity {
   CursorOverlay cursor;
   View customView;
   WebChromeClient.CustomViewCallback customCb;
-  String url, label;
+  String url, label, topLevelPlayerUrl;
   boolean hasError, loaded, playerOpen, cursorMode;
   final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -54,6 +54,8 @@ public class WebAppActivity extends Activity {
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     web.setVerticalScrollBarEnabled(false);
     web.setHorizontalScrollBarEnabled(false);
+    // Important: do NOT force LAYER_TYPE_HARDWARE on the WebView. On Fire TV
+    // (Amazon WebView/Chromium) that can black out HTML5 video surfaces while audio plays.
 
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
@@ -82,21 +84,31 @@ public class WebAppActivity extends Activity {
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
         Uri u = req != null ? req.getUrl() : null;
-        return !isAllowedNav(u, req == null || req.isForMainFrame());
+        boolean main = req == null || req.isForMainFrame();
+        boolean block = !isAllowedNav(u, main);
+        if (!block && main) topLevelPlayerUrl = isCinesrc(u) ? u.toString() : null;
+        return block;
       }
       @SuppressWarnings("deprecation")
       @Override public boolean shouldOverrideUrlLoading(WebView v, String u) {
-        return !isAllowedNav(u != null ? Uri.parse(u) : null, true);
+        Uri uri = u != null ? Uri.parse(u) : null;
+        boolean block = !isAllowedNav(uri, true);
+        if (!block) topLevelPlayerUrl = isCinesrc(uri) ? u : null;
+        return block;
       }
       @Override public void onPageStarted(WebView v, String u, Bitmap fav) {
         hasError = false;
-        playerOpen = false;
-        if (cursorMode) setCursorMode(false, false);
+        boolean topPlayer = topLevelPlayerUrl != null && topLevelPlayerUrl.equals(u);
+        playerOpen = topPlayer;
+        if (!topPlayer && cursorMode) setCursorMode(false, false);
+        // Don't auto-show cursor overlay on top-level player: overlays can black out video on Fire TV.
+        if (topPlayer && cursorMode) setCursorMode(false, false);
         if (!loaded) splash.setState(0, null);
       }
       @Override public void onPageFinished(WebView v, String u) {
         CookieManager.getInstance().flush();
         installPlayerObserver();
+        installCompassplateFixes();
         if (!hasError) {
           loaded = true;
           splash.hide();
@@ -147,6 +159,7 @@ public class WebAppActivity extends Activity {
     root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
     cursor = new CursorOverlay();
     root.addView(cursor, new FrameLayout.LayoutParams(-1, -1));
+    cursor.setVisibility(View.GONE); // keep off the composition path unless active (prevents WebView video black-screen on some GPUs)
     setContentView(root);
 
     open(getIntent());
@@ -159,16 +172,61 @@ public class WebAppActivity extends Activity {
         setCursorMode(open, true);
       });
     }
+    @JavascriptInterface public void openPlayerUrl(final String playerUrl) {
+      ui.post(() -> {
+        if (playerUrl == null) return;
+        Uri u = Uri.parse(playerUrl);
+        String host = u.getHost();
+        if (host == null) return;
+        host = host.toLowerCase(Locale.US);
+        boolean ok = "cinesrc.st".equals(host) || host.endsWith(".cinesrc.st");
+        if (!ok) return;
+        // Amazon WebView on Fire TV can decode but fail to composite cinesrc video
+        // (audio/subtitles play, video black). Open externally in browser as fallback.
+        if (isAmazonWebView()) {
+          try {
+            Intent i = new Intent(Intent.ACTION_VIEW, u);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            // Close the in-page player shell so we don't leave a black overlay behind.
+            if (web != null) web.evaluateJavascript("try{if(typeof closePlayer==='function')closePlayer();}catch(e){}", null);
+            return;
+          } catch (Throwable t) { /* fall through to top-level WebView */ }
+        }
+        if (topLevelPlayerUrl != null && topLevelPlayerUrl.equals(playerUrl)) return;
+        topLevelPlayerUrl = playerUrl;
+        playerOpen = true;
+        if (web != null) web.loadUrl(playerUrl);
+      });
+    }
   }
 
   void installPlayerObserver() {
     if (web == null) return;
     String js = "(function(){"
       + "var el=document.getElementById('tvPlayer');"
-      + "if(!el||el.__vObs)return;el.__vObs=1;"
-      + "var report=function(){try{window.__vanilla.onPlayerState(el.classList.contains('open'));}catch(e){}};"
+      + "var frame=document.getElementById('tvPlayerFrame');"
+      + "if(el&&!el.__vObs){el.__vObs=1;"
+      + "var report=function(){"
+      + "var open=el.classList.contains('open');"
+      + "try{window.__vanilla.onPlayerState(open);}catch(e){}"
+      + "if(open&&frame){var u=(frame.getAttribute('src')||frame.src||'');"
+      + "if(u.indexOf('cinesrc.st/embed/')!==-1){try{window.__vanilla.openPlayerUrl(u);}catch(e){}}}"
+      + "};"
       + "new MutationObserver(report).observe(el,{attributes:true,attributeFilter:['class']});"
-      + "report();"
+      + "if(frame){new MutationObserver(function(){if(el.classList.contains('open'))report();}).observe(frame,{attributes:true,attributeFilter:['src']});}"
+      + "report();}"
+      + "})();";
+    web.evaluateJavascript(js, null);
+  }
+
+  /** Performance/compat tweaks for compassplate on Fire TV WebView. */
+  void installCompassplateFixes() {
+    if (web == null) return;
+    String js = "(function(){"
+      + "if(window.__vanillaFixes)return;window.__vanillaFixes=1;"
+      + "try{var st=document.createElement('style');st.textContent='*{animation:none!important;transition:none!important;scroll-behavior:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important;box-shadow:none!important;} .skeleton{display:none!important;}';document.head.appendChild(st);}catch(e){}"
+      + "try{document.querySelectorAll('img').forEach(function(i){if(!i.loading)i.loading='lazy';i.decoding='async';});}catch(e){}"
       + "})();";
     web.evaluateJavascript(js, null);
   }
@@ -178,13 +236,19 @@ public class WebAppActivity extends Activity {
     cursorMode = on;
     stopMove();
     if (on) {
+      cursor.setVisibility(View.VISIBLE);
       cursor.center();
       cursor.wake();
       sendHover(cursor.cx, cursor.cy);
       if (showHint) cursor.showPill("CURSOR MODE  ·  OK CLICK  ·  MENU TOGGLE");
     } else {
       cursor.hideCursor();
-      if (showHint) cursor.showPill("D-PAD MODE");
+      if (showHint) {
+        cursor.setVisibility(View.VISIBLE);
+        cursor.showPill("D-PAD MODE");
+      } else {
+        cursor.setVisibility(View.GONE);
+      }
     }
     cursor.bringToFront();
     cursor.invalidate();
@@ -226,6 +290,23 @@ public class WebAppActivity extends Activity {
     up.recycle();
   }
 
+  static boolean isCinesrc(Uri u) {
+    if (u == null) return false;
+    String host = u.getHost();
+    if (host == null) return false;
+    host = host.toLowerCase(Locale.US);
+    String path = u.getPath() == null ? "" : u.getPath();
+    return ("cinesrc.st".equals(host) || host.endsWith(".cinesrc.st")) && path.startsWith("/embed/");
+  }
+
+  static boolean isAmazonWebView() {
+    try {
+      String pkg = WebView.getCurrentWebViewPackage() != null ? WebView.getCurrentWebViewPackage().packageName : "";
+      if (pkg != null && pkg.toLowerCase(Locale.US).contains("amazon")) return true;
+    } catch (Throwable t) {}
+    return Build.MANUFACTURER != null && Build.MANUFACTURER.toLowerCase(Locale.US).contains("amazon");
+  }
+
   /** Allow only compassplate TV web app routes (plus Spotify OAuth and embedded movie/trailer iframes). */
   static boolean isAllowedNav(Uri u, boolean mainFrame) {
     if (u == null) return false;
@@ -238,6 +319,7 @@ public class WebAppActivity extends Activity {
     if (mainFrame) {
       if ("play.wsgpolar.tech".equals(host)) return path.equals("/beta/tv") || path.startsWith("/beta/tv/");
       if ("accounts.spotify.com".equals(host)) return true;
+      if (isCinesrc(u)) return true;
       return false;
     }
     if ("play.wsgpolar.tech".equals(host)) return true;
@@ -328,6 +410,11 @@ public class WebAppActivity extends Activity {
         stopMove();
         if (customView != null) {
           exitFullscreen();
+        } else if (topLevelPlayerUrl != null) {
+          topLevelPlayerUrl = null;
+          playerOpen = false;
+          setCursorMode(false, false);
+          if (url != null) web.loadUrl(url); else finish();
         } else if (playerOpen) {
           web.evaluateJavascript("var b=document.getElementById('tvPlayerCloseBtn');if(b)b.click();", null);
           playerOpen = false;
@@ -415,7 +502,9 @@ public class WebAppActivity extends Activity {
     String pillText = "";
     long last;
     final Runnable idleHide = () -> { vis.set(0); invalidate(); };
-    final Runnable pillHide = () -> { pillA.set(0); invalidate(); };
+    final Runnable pillHide = () -> { pillA.set(0); invalidate(); postDelayed(() -> {
+      if (!cursorMode && vis.x <= 0.01f && pillA.x <= 0.01f) setVisibility(View.GONE);
+    }, 320); };
 
     CursorOverlay() {
       super(WebAppActivity.this);
@@ -451,6 +540,11 @@ public class WebAppActivity extends Activity {
       removeCallbacks(idleHide);
       vis.set(0);
       invalidate();
+      // If no pill is animating, drop the overlay from the view tree to avoid
+      // forcing software/hardware composition over WebView video surfaces.
+      post(() -> {
+        if (!cursorMode && vis.x <= 0.01f && pillA.x <= 0.01f) setVisibility(View.GONE);
+      });
     }
 
     void pulseClick() {
