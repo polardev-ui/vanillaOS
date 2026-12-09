@@ -91,13 +91,61 @@ final class Style {
 }
 
 final class Prefs {
+  static final String STATE_FILE = "vanilla_state.json";
   static SharedPreferences p(Context c) { return c.getSharedPreferences("vanilla", Context.MODE_PRIVATE); }
   static boolean b(Context c, String k, boolean d) { return p(c).getBoolean(k, d); }
   static void put(Context c, String k, boolean v) { p(c).edit().putBoolean(k, v).apply(); }
   static String s(Context c, String k, String d) { return p(c).getString(k, d); }
   static void put(Context c, String k, String v) { p(c).edit().putString(k, v).apply(); }
+  static boolean has(Context c, String k) { return p(c).contains(k); }
   static ArrayList<String> list(Context c, String k) { ArrayList<String> r = new ArrayList<>(); for (String x : s(c, k, "").split(",")) if (x.length() > 0) r.add(x); return r; }
   static void putList(Context c, String k, List<String> l) { put(c, k, TextUtils.join(",", l)); }
+
+  /** Synchronously commits SharedPreferences and mirrors all settings + onboarding status to local storage. */
+  static void saveLocalState(Context c) {
+    try {
+      SharedPreferences sp = p(c);
+      sp.edit().putLong("saved_at", System.currentTimeMillis()).commit();
+      org.json.JSONObject j = new org.json.JSONObject();
+      for (Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+        if (e.getValue() != null) j.put(e.getKey(), e.getValue());
+      }
+      java.io.File f = new java.io.File(c.getFilesDir(), STATE_FILE);
+      java.io.File tmp = new java.io.File(c.getFilesDir(), STATE_FILE + ".tmp");
+      try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+        out.write(j.toString(2).getBytes("UTF-8"));
+        out.getFD().sync();
+      }
+      tmp.renameTo(f);
+    } catch (Throwable ignored) {}
+  }
+
+  /** Restores saved preferences from local vanilla_state.json if SharedPreferences was cleared. */
+  static void restoreLocalState(Context c) {
+    try {
+      SharedPreferences sp = p(c);
+      if (sp.contains("onboarding_done")) return;
+      java.io.File f = new java.io.File(c.getFilesDir(), STATE_FILE);
+      if (!f.exists() || f.length() <= 2) return;
+      byte[] buf = new byte[(int) f.length()];
+      try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+        int off = 0, n;
+        while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) off += n;
+      }
+      org.json.JSONObject j = new org.json.JSONObject(new String(buf, "UTF-8"));
+      SharedPreferences.Editor ed = sp.edit();
+      Iterator<String> it = j.keys();
+      while (it.hasNext()) {
+        String k = it.next();
+        if (sp.contains(k)) continue; // Preserve existing settings already set on this TV
+        Object v = j.opt(k);
+        if (v instanceof Boolean) ed.putBoolean(k, (Boolean) v);
+        else if (v instanceof Number) ed.putLong(k, ((Number) v).longValue());
+        else if (v instanceof String) ed.putString(k, (String) v);
+      }
+      ed.commit();
+    } catch (Throwable ignored) {}
+  }
 }
 
 final class Sys {
@@ -128,12 +176,30 @@ final class Sys {
     try { ContentResolver r = c.getContentResolver(); if (!"hostname".equals(Settings.Global.getString(r, "private_dns_mode"))) return "";
       String h = Settings.Global.getString(r, "private_dns_specifier"); return h == null ? "" : h; } catch (Exception e) { return ""; }
   }
-  static String dnsName(Context c) { String h = dnsHost(c); for (String[] d : DNS) if (d[1].equals(h)) return d[0]; return h; }
+  static String dnsName(Context c) {
+    String h = canWrite(c) ? dnsHost(c) : (Prefs.b(c, "adblock_on", true) ? Prefs.s(c, "adblock_provider", DNS[1][1]) : "");
+    for (String[] d : DNS) if (d[1].equals(h)) return d[0];
+    return h.length() == 0 ? "Off" : h;
+  }
+  static String dnsProviderName(String host) {
+    for (String[] d : DNS) if (d[1].equals(host)) return d[0];
+    return host == null || host.length() == 0 ? "Off" : host;
+  }
   static boolean setDns(Context c, String host) {
+    Prefs.put(c, "adblock_on", host != null && host.length() > 0);
+    if (host != null && host.length() > 0) Prefs.put(c, "adblock_provider", host);
     try { ContentResolver r = c.getContentResolver();
-      if (host.length() == 0) Settings.Global.putString(r, "private_dns_mode", "off");
+      if (host == null || host.length() == 0) Settings.Global.putString(r, "private_dns_mode", "off");
       else { Settings.Global.putString(r, "private_dns_specifier", host); Settings.Global.putString(r, "private_dns_mode", "hostname"); }
       return true; } catch (Exception e) { return false; }
+  }
+  static void applySavedPrivacy(Context c) {
+    boolean adOn = Prefs.b(c, "adblock_on", true);
+    String prov = Prefs.s(c, "adblock_provider", DNS[1][1]);
+    if (canWrite(c)) {
+      setDns(c, adOn ? prov : "");
+      setAdLimited(c, Prefs.b(c, "limit_ad_tracking", true));
+    }
   }
   static boolean adLimited(Context c) { return Settings.Secure.getInt(c.getContentResolver(), "limit_ad_tracking", 0) == 1; }
   static boolean setAdLimited(Context c, boolean on) { try { return Settings.Secure.putInt(c.getContentResolver(), "limit_ad_tracking", on ? 1 : 0); } catch (Exception e) { return false; } }

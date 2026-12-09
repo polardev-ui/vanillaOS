@@ -23,7 +23,9 @@ public class MainActivity extends Activity {
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
   void handle(Intent i) {
     if (i == null) return;
-    String o = i.getStringExtra("open"); v.goHome();
+    String o = i.getStringExtra("open");
+    if ("onboarding".equals(o)) { if (v.onboarding != null) v.onboarding.start(); return; }
+    v.goHome();
     if ("cc".equals(o)) v.openCC(); else if ("settings".equals(o)) v.openSettings(); else if (o != null && o.startsWith("page:")) v.openPage(o.substring(5));
     else if (o != null && o.startsWith("search:")) v.openSearch(o.substring(7));
     else if ("tab:apps".equals(o)) v.openApps();

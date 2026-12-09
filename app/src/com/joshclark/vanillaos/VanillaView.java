@@ -90,6 +90,7 @@ public class VanillaView extends View {
     ovP = new Spring(0, 240, 26, .002f), toastA = new Spring(0, 220, 26, .002f);
 
   String toast = ""; boolean closing;
+  Onboarding onboarding;
   final Runnable tick = new Runnable() { public void run() { invalidate(); ui.postDelayed(this, style == Style.WII ? 650 : (60000 - System.currentTimeMillis() % 60000 + 30)); } };
   final Runnable reloadR = new Runnable() { public void run() { reload(); } };
   final Runnable toastOff = new Runnable() { public void run() { toastA.set(0); kick(); } };
@@ -112,9 +113,16 @@ public class VanillaView extends View {
     glare = new LinearGradient(0, 0, 1, 1, new int[]{0x80FFFFFF, 0x00FFFFFF}, new float[]{0, .55f}, Shader.TileMode.CLAMP);
     cm.setSaturation(0); gray = new ColorMatrixColorFilter(cm);
     initCategories();
+    Prefs.restoreLocalState(a);
+    Sys.applySavedPrivacy(a);
+    onboarding = new Onboarding(this);
     loadPrefs(); layoutBar(); reload(); live = this; Sfx.init(a); registerRx(a);
     if (!Prefs.b(a, "ssinit", false) && Sys.canWrite(a)) { Sys.setAmbient(a, true); Prefs.put(a, "ssinit", true); }
-    if (!introShown && Prefs.b(a, "intro", true) && SystemClock.elapsedRealtime() < 600000) playIntro();
+    if (!Prefs.b(a, "onboarding_done", false)) {
+      onboarding.start();
+    } else if (!introShown && Prefs.b(a, "intro", true) && SystemClock.elapsedRealtime() < 600000) {
+      playIntro();
+    }
     introShown = true;
   }
 
@@ -175,7 +183,8 @@ public class VanillaView extends View {
     }
     wall = null;
     Sfx.ensureStyle(style);
-    Sfx.syncBgm(c, resumedActive, wiiPrev != null);
+    boolean bgmOk = resumedActive && (onboarding == null || !onboarding.active || onboarding.wantsBgm());
+    Sfx.syncBgm(c, bgmOk, wiiPrev != null);
     ui.removeCallbacks(tick);
     if (resumedActive) ui.post(tick);
   }
@@ -298,7 +307,8 @@ public class VanillaView extends View {
     refreshUsage(); launch.snap(0);
     ui.removeCallbacks(tick); ui.post(tick);
     if (tab == T_SET) buildSettings();
-    Sfx.syncBgm(ctx(), true, wiiPrev != null);
+    boolean bgmOk = onboarding == null || !onboarding.active || onboarding.wantsBgm();
+    Sfx.syncBgm(ctx(), bgmOk, wiiPrev != null);
     kick();
   }
   void paused() {
@@ -313,7 +323,8 @@ public class VanillaView extends View {
     setTab(0); zone = 1; hRow = 0; xmbCat = 0; xmbCatX.snap(0); xmbRowY.snap(0);
     for (Row r : rows) r.col = 0;
     wiiPage = 0; wiiRow = 0; wiiCol = 0; wiiPageX.snap(0);
-    Sfx.syncBgm(ctx(), resumedActive, false);
+    boolean bgmOk = resumedActive && (onboarding == null || !onboarding.active || onboarding.wantsBgm());
+    Sfx.syncBgm(ctx(), bgmOk, false);
     syncCarousel(true); updateWiiHand(true); focusChanged(); kick();
   }
   void kick() { invalidate(); }
@@ -439,10 +450,22 @@ public class VanillaView extends View {
 
   // ---------- keys ----------
   boolean key(int k, KeyEvent e) {
+    if (onboarding != null && onboarding.active && !onboarding.testingLive) {
+      return onboarding.key(k, e);
+    }
+    if (onboarding != null && onboarding.active && onboarding.testingLive) {
+      boolean ok = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_BUTTON_A;
+      boolean back = k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE || k == KeyEvent.KEYCODE_BUTTON_B;
+      boolean menu = k == KeyEvent.KEYCODE_MENU;
+      if (back || menu || (ok && !(style == Style.WII && wiiPrev == null))) {
+        return onboarding.key(k, e);
+      }
+    }
     int before = sig(), ov = overlay;
     boolean hadWiiPrev = wiiPrev != null;
     int prevWiiPage = wiiPage;
     boolean r = key0(k, e); if (!r) return false;
+    if (onboarding != null && onboarding.active && onboarding.testingLive && tab != 0) { tab = 0; zone = 1; focusChanged(); }
     boolean ok = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_BUTTON_A;
     if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE || k == KeyEvent.KEYCODE_BUTTON_B) {
       Sfx.play((ov != 0 || hadWiiPrev) ? Sfx.CLOSE : Sfx.BACK);
@@ -891,6 +914,7 @@ public class VanillaView extends View {
 
   void applyStyle(int st) {
     Style.set(ctx(), st);
+    Prefs.saveLocalState(ctx());
     loadPrefs();
     if (overlay != 0) makeSnap();
     if (tab == T_SET) buildSettings();
@@ -900,14 +924,18 @@ public class VanillaView extends View {
   }
 
   void cycleDns() {
-    Context c = ctx(); if (!Sys.canWrite(c)) { say("Run ./scripts/vanilla.sh install to grant access"); return; }
-    String cur = Sys.dnsHost(c); int i = 0; for (int k = 0; k < Sys.DNS.length; k++) if (Sys.DNS[k][1].equals(cur)) i = k;
-    String[] n = Sys.DNS[(i + 1) % Sys.DNS.length]; Sys.setDns(c, n[1]);
-    say(n[1].length() == 0 ? "Ad blocker off" : "Ad blocker on via " + n[0] + " DNS");
+    Context c = ctx();
+    String cur = Sys.canWrite(c) ? Sys.dnsHost(c) : (Prefs.b(c, "adblock_on", true) ? Prefs.s(c, "adblock_provider", Sys.DNS[1][1]) : "");
+    int i = 0; for (int k = 0; k < Sys.DNS.length; k++) if (Sys.DNS[k][1].equals(cur)) i = k;
+    String[] n = Sys.DNS[(i + 1) % Sys.DNS.length];
+    boolean applied = Sys.setDns(c, n[1]);
+    Prefs.saveLocalState(c);
+    if (!applied) say("Saved " + n[0] + " · Run installer to grant system DNS access");
+    else say(n[1].length() == 0 ? "Ad blocker off" : "Ad blocker on via " + n[0] + " DNS");
   }
 
   void setPref(String k, boolean v) {
-    Prefs.put(ctx(), k, v); loadPrefs();
+    Prefs.put(ctx(), k, v); Prefs.saveLocalState(ctx()); loadPrefs();
     if (overlay != 0) makeSnap();
     if (tab == T_SET) buildSettings();
     kick();
@@ -988,6 +1016,7 @@ public class VanillaView extends View {
         add("Display & sound (TV)", null, () -> { if (!Sys.start(c, new Intent(Settings.ACTION_DISPLAY_SETTINGS))) Sys.fireSettings(c); });
         add("Manage applications", null, () -> Sys.start(c, new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
         add("Developer options", null, () -> Sys.start(c, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)));
+        add("Run first-time setup", null, () -> { if (onboarding != null) onboarding.start(); });
         add("Restart vanillaOS", null, act::recreate);
         break;
       case "About":
@@ -1060,7 +1089,11 @@ public class VanillaView extends View {
     if (overlay != 0 && closing && ovP.x < .02f) { overlay = 0; snap = null; snapSh = null; closing = false; }
     if (wall == null) makeWall();
     c.save(); c.scale(S, S);
-    drawScene(c); drawOverlay(c); drawToast(c); drawLaunch(c); if (intro) drawIntro(c);
+    if (onboarding == null || !onboarding.active || onboarding.closing || onboarding.testSp.x > 0.01f) {
+      drawScene(c); drawOverlay(c);
+    }
+    if (onboarding != null && onboarding.active) onboarding.draw(c);
+    drawToast(c); drawLaunch(c); if (intro && (onboarding == null || !onboarding.active)) drawIntro(c);
     c.restore();
     // Wii pulse animation keeps focus border gently breathing
     if (tab == 0 && style == Style.WII && !reduced) anim = true;

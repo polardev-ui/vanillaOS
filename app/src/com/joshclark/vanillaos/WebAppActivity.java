@@ -220,12 +220,11 @@ public class WebAppActivity extends Activity {
     web.evaluateJavascript(js, null);
   }
 
-  /** Performance/compat tweaks for compassplate on Fire TV WebView. */
+  /** Lightweight TV WebView hints for compassplate (preserves /beta/tv's own 60fps custom UI). */
   void installCompassplateFixes() {
     if (web == null) return;
     String js = "(function(){"
-      + "if(window.__vanillaFixes)return;window.__vanillaFixes=1;"
-      + "try{var st=document.createElement('style');st.textContent='*{animation:none!important;transition:none!important;scroll-behavior:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important;box-shadow:none!important;} .skeleton{display:none!important;}';document.head.appendChild(st);}catch(e){}"
+      + "if(window.__vanillaTV)return;window.__vanillaTV=1;"
       + "try{document.querySelectorAll('img').forEach(function(i){if(!i.loading)i.loading='lazy';i.decoding='async';});}catch(e){}"
       + "})();";
     web.evaluateJavascript(js, null);
