@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, user-scalable=no" />
+  <title>vanillaOS TV</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-style="appletv">
+  <div id="stage">
+    <!-- Dynamic Top Shelf / Radial Ambient Backdrop -->
+    <div id="backdrop">
+      <div id="backdrop-glow"></div>
+      <div id="scanlines"></div>
+    </div>
+
+    <!-- Top-Right Status Pill (Apple TV / Universal HUD) -->
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-mark">◌</span>
+        <span class="brand-name"><strong>vanilla</strong>OS</span>
+        <span id="platform-badge" class="pill-chip">TV</span>
+      </div>
+      <nav id="nav-tabs" aria-label="Primary">
+        <button class="nav-tab active" data-tab="home">Home</button>
+        <button class="nav-tab" data-tab="styles">Styles</button>
+        <button class="nav-tab" data-tab="settings">Settings</button>
+      </nav>
+      <div id="status-pill">
+        <span id="clock">12:00</span>
+        <span class="dot-sep">·</span>
+        <span id="date">TUE DEC 8</span>
+        <span class="dot-sep">·</span>
+        <span id="style-pill">APPLE TV</span>
+      </div>
+    </header>
+
+    <!-- Floating Left Sidebar (Apple TV / Cinema Noir) -->
+    <aside id="sidebar" class="hidden" aria-label="Sidebar">
+      <div class="side-header">
+        <span class="brand-name"><strong>vanilla</strong>OS</span>
+        <span id="side-clock">12:00</span>
+      </div>
+      <div id="side-items"></div>
+    </aside>
+
+    <!-- Main Hero + Dock / Grid Area -->
+    <main id="content">
+      <section id="hero">
+        <div id="hero-kicker">TOP SHELF</div>
+        <h1 id="hero-title">compassplate</h1>
+        <p id="hero-meta">Featured Web App · Ready to launch</p>
+        <div id="hero-hints">
+          <span><strong>OK</strong> Open</span>
+          <span><strong>◀</strong> Sidebar</span>
+          <span><strong>▲</strong> Styles</span>
+          <span><strong>MENU / *</strong> Quick Switch Style</span>
+        </div>
+      </section>
+
+      <section id="dock-wrap">
+        <div id="app-dock" role="listbox" aria-label="Apps"></div>
+      </section>
+    </main>
+
+    <!-- Style Picker Modal Overlay -->
+    <section id="style-modal" class="hidden" aria-label="Choose Style">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>Style</h2>
+          <p>All 9 vanillaOS visual &amp; audio themes · Saved to this TV</p>
+        </div>
+        <div id="style-grid"></div>
+        <div class="modal-foot">▲▼◀▶ NAVIGATE · OK APPLY · BACK CLOSE</div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden"></div>
+  </div>
+
+  <!-- Optional platform bridge injected by webOS or Tizen wrapper -->
+  <script src="app.js"></script>
+</body>
+</html>

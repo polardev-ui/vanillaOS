@@ -1,0 +1,8 @@
+title=vanillaOS
+major_version=2
+minor_version=0
+build_version=1
+ui_resolutions=fhd
+supports_input_launch=1
+splash_color=#0e1117
+splash_min_time=400

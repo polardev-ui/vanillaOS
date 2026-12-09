@@ -1,0 +1,17 @@
+{
+  "id": "com.joshclark.vanillaos",
+  "version": "2.0.0",
+  "vendor": "vanillaOS",
+  "type": "web",
+  "main": "index.html",
+  "title": "vanillaOS",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0e1117",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredPermissions": [
+    "application.operation",
+    "application.launcher"
+  ]
+}

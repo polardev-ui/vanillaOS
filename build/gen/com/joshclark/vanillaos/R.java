@@ -10,15 +10,36 @@ package com.joshclark.vanillaos;
 public final class R {
   public static final class drawable {
     public static final int banner=0x7f010000;
-    public static final int logo=0x7f010001;
+    public static final int compassplate=0x7f010001;
+    public static final int logo=0x7f010002;
+  }
+  public static final class raw {
+    public static final int compassplate=0x7f020000;
+    public static final int tvos_back=0x7f020001;
+    public static final int tvos_bump=0x7f020002;
+    public static final int tvos_click=0x7f020003;
+    public static final int tvos_nav=0x7f020004;
+    public static final int wii_back=0x7f020005;
+    public static final int wii_bgm=0x7f020006;
+    public static final int wii_cancel=0x7f020007;
+    public static final int wii_home=0x7f020008;
+    public static final int wii_hover=0x7f020009;
+    public static final int wii_intro=0x7f02000a;
+    public static final int wii_open=0x7f02000b;
+    public static final int wii_page=0x7f02000c;
+    public static final int wii_preview_bgm=0x7f02000d;
+    public static final int wii_select=0x7f02000e;
+    public static final int wii_start=0x7f02000f;
+    public static final int wii_startup=0x7f020010;
+    public static final int wii_vwoop=0x7f020011;
   }
   public static final class string {
-    public static final int svc_desc=0x7f020000;
+    public static final int svc_desc=0x7f030000;
   }
   public static final class style {
-    public static final int Vanilla=0x7f030000;
+    public static final int Vanilla=0x7f040000;
   }
   public static final class xml {
-    public static final int a11y=0x7f040000;
+    public static final int a11y=0x7f050000;
   }
 }

@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
   }
   @Override protected void onResume() { super.onResume(); v.resumed(); }
   @Override protected void onPause() { v.paused(); super.onPause(); }
-  @Override protected void onDestroy() { try { unregisterReceiver(pkgRx); } catch (Exception e) {} super.onDestroy(); }
+  @Override protected void onDestroy() { Sfx.syncBgm(this, false); try { unregisterReceiver(pkgRx); } catch (Exception e) {} super.onDestroy(); }
   @Override public boolean onKeyDown(int k, KeyEvent e) { return v.key(k, e) || super.onKeyDown(k, e); }
   @Override public void onBackPressed() { v.key(KeyEvent.KEYCODE_BACK, null); }
 }

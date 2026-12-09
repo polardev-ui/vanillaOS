@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "2.0.0",
+  "virtualCanvas": { "width": 1920, "height": 1080, "targetFps": 60 },
+  "builtInApps": [
+    {
+      "id": "web:compassplate",
+      "label": "compassplate",
+      "url": "https://play.wsgpolar.tech/beta/tv",
+      "category": "Web App",
+      "allowlistHosts": [
+        "play.wsgpolar.tech",
+        "cinesrc.st",
+        "vidsrc.me",
+        "vidsrc.xyz",
+        "vidsrc.to",
+        "api.themoviedb.org",
+        "image.tmdb.org"
+      ]
+    }
+  ],
+  "dnsProviders": [
+    { "key": "adguard", "name": "AdGuard", "dotHost": "dns.adguard-dns.com", "dohUrl": "https://dns.adguard-dns.com/dns-query" },
+    { "key": "mullvad", "name": "Mullvad", "dotHost": "adblock.dns.mullvad.net", "dohUrl": "https://adblock.dns.mullvad.net/dns-query" },
+    { "key": "controld", "name": "Control D", "dotHost": "x-oisd.freedns.controld.com", "dohUrl": "https://freedns.controld.com/x-oisd" }
+  ],
+  "styles": [
+    {
+      "key": "vanilla",
+      "name": "vanillaOS",
+      "subtitle": "Liquid Glass · Creamy Keyboard",
+      "layout": "editorial",
+      "darkDefault": false,
+      "sfxPack": "creamy_keyboard",
+      "colors": { "bg": "#F2F3F7", "fg": "#0C0D12", "dim": "#686D7C", "card": "#FFFFFF", "accent": "#11131A", "accentText": "#FFFFFF" }
+    },
+    {
+      "key": "appletv",
+      "name": "Apple TV",
+      "subtitle": "tvOS Top Shelf · 3D Parallax & Bento CC",
+      "layout": "tvos",
+      "darkDefault": true,
+      "sfxPack": "tvos",
+      "colors": { "bg": "#0E1117", "fg": "#F5F7FA", "dim": "#9EA8BC", "card": "#1C202B", "accent": "#F5F7FA", "accentText": "#14171F" }
+    },
+    {
+      "key": "wii",
+      "name": "Wii Menu",
+      "subtitle": "1:1 Classic Channels · 60fps & Wii Music",
+      "layout": "wii",
+      "darkDefault": false,
+      "sfxPack": "wii",
+      "bgm": { "menu": "wii_bgm.mp3", "preview": "wii_preview_bgm.mp3", "launch": "wii_intro.mp3", "volume": 0.45 },
+      "colors": { "bg": "#E8EAEE", "fg": "#2E3642", "dim": "#727E90", "card": "#FFFFFF", "accent": "#28A9F4", "accentText": "#FFFFFF" }
+    },
+    {
+      "key": "carousel_flat",
+      "name": "Carousel Flat",
+      "subtitle": "Radial Icon Backdrop · Flat Dock",
+      "layout": "carousel_flat",
+      "darkDefault": true,
+      "sfxPack": "glass_chime",
+      "colors": { "bg": "#06070B", "fg": "#F5F7FC", "dim": "#969EB2", "card": "#141720", "accent": "#F2F5FA", "accentText": "#0A0C12" }
+    },
+    {
+      "key": "carousel_3d",
+      "name": "Carousel 3D",
+      "subtitle": "Radial Icon Backdrop · 3D Curved Wheel",
+      "layout": "carousel_3d",
+      "darkDefault": true,
+      "sfxPack": "glass_chime",
+      "colors": { "bg": "#06070B", "fg": "#F5F7FC", "dim": "#969EB2", "card": "#141720", "accent": "#F2F5FA", "accentText": "#0A0C12" }
+    },
+    {
+      "key": "noir",
+      "name": "Cinema Noir",
+      "subtitle": "Editorial Dark · Gold Accent & Left Rail",
+      "layout": "noir",
+      "darkDefault": true,
+      "sfxPack": "cinema_thud",
+      "colors": { "bg": "#050506", "fg": "#F4F1EA", "dim": "#8E887E", "card": "#121216", "accent": "#F5A623", "accentText": "#0A0804" }
+    },
+    {
+      "key": "xmb",
+      "name": "PS XMB",
+      "subtitle": "CrossMediaBar · Silk Wave",
+      "layout": "xmb",
+      "darkDefault": true,
+      "sfxPack": "xmb_tick",
+      "colors": { "bg": "#06162E", "fg": "#F2F9FF", "dim": "#8EC5E8", "card": "#0B2545", "accent": "#56CCF2", "accentText": "#041426" }
+    },
+    {
+      "key": "retro",
+      "name": "Retro CRT",
+      "subtitle": "Scanlines · Phosphor Green Terminal",
+      "layout": "retro",
+      "darkDefault": true,
+      "sfxPack": "retro_chiptune",
+      "colors": { "bg": "#050E0B", "fg": "#D8FFE8", "dim": "#5BB882", "card": "#0A1A15", "accent": "#39FF88", "accentText": "#04120B" }
+    },
+    {
+      "key": "nordic",
+      "name": "Nordic Mist",
+      "subtitle": "Warm Sand · Terracotta Editorial",
+      "layout": "nordic",
+      "darkDefault": false,
+      "sfxPack": "wood_tap",
+      "colors": { "bg": "#F5F1EA", "fg": "#232523", "dim": "#7B766E", "card": "#FCFBF8", "accent": "#D96B43", "accentText": "#FFFFFF" }
+    }
+  ]
+}

@@ -64,6 +64,7 @@ final class Voice {
   static String norm(String s) { return s.toLowerCase(Locale.US).replace("+", " plus").replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim(); }
   static ArrayList<Item> apps(Context c) {
     PackageManager pm = c.getPackageManager(); LinkedHashMap<String, Item> m = new LinkedHashMap<>();
+    for (Item w : Sys.webApps(c)) m.put(w.pkg, w);
     for (int pass = 0; pass < 2; pass++) for (ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(pass == 0 ? Intent.CATEGORY_LEANBACK_LAUNCHER : Intent.CATEGORY_LAUNCHER), 0)) {
       String p = ri.activityInfo.packageName; if (m.containsKey(p) || p.equals(c.getPackageName())) continue;
       Item it = new Item(); it.pkg = it.id = p; it.cn = new ComponentName(p, ri.activityInfo.name); it.tv = pass == 0; it.label = String.valueOf(ri.loadLabel(pm)); m.put(p, it); }

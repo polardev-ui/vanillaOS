@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+  <script type="text/brightscript" uri="pkg:/components/ThemeConfig.brs" />
+  <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+  <children>
+    <Rectangle id="bgRect" width="1920" height="1080" color="0x0E1117FF" />
+
+    <!-- Top Brand & Status Pill -->
+    <Label id="brandLabel" text="vanillaOS" translation="[96, 56]" font="font:LargeBoldSystemFont" color="0xF5F7FAFF" />
+    <Rectangle id="statusPill" translation="[1460, 44]" width="376" height="62" color="0x262B36CC" />
+    <Label id="styleLabel" text="APPLE TV" translation="[1490, 62]" width="316" horizAlign="center" font="font:SmallBoldSystemFont" color="0xF5F7FAFF" />
+
+    <!-- Cinematic Top Shelf Hero -->
+    <Label id="heroKicker" text="TOP SHELF" translation="[96, 190]" font="font:SmallestBoldSystemFont" color="0x9EA8BCFF" />
+    <Label id="heroTitle" text="YouTube" translation="[96, 232]" font="font:LargeBoldSystemFont" color="0xF5F7FAFF" />
+    <Label id="heroSub" text="Press OK to open · Press * to switch Style" translation="[96, 326]" font="font:MediumSystemFont" color="0x9EA8BCFF" />
+
+    <!-- Frosted 6-Channel Dock Container -->
+    <Rectangle id="dockBg" translation="[84, 674]" width="1752" height="248" color="0x262B36CC" />
+    <Group id="dockTiles" translation="[124, 718]" />
+
+    <!-- Footer Hint -->
+    <Label id="hintLabel" text="◀▶ MOVE    ·    OK OPEN CHANNEL    ·    * NEXT STYLE (9 THEMES)" translation="[0, 992]" width="1920" horizAlign="center" font="font:SmallestBoldSystemFont" color="0x9EA8BCFF" />
+  </children>
+</component>
