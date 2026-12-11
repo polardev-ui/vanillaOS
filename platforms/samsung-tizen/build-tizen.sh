@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# Bundles platforms/shared/web-shell + Samsung Tizen bridge and builds a .wgt via tizen CLI
+# Builds the Samsung Tizen .wgt: a canvas port of the Fire TV UI (see app/ and tools/j2js.py).
+#   1. regenerates app/js/gen from the Android Java sources
+#   2. stages app/ + config.xml and packages it with the tizen CLI (active certificate profile)
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
-SHARED="$DIR/../shared/web-shell"
 STAGE="$DIR/build"
 DIST="$DIR/dist"
 
+python3 "$DIR/tools/j2js.py"
 rm -rf "$STAGE" && mkdir -p "$STAGE" "$DIST"
-cp "$SHARED/styles.css" "$SHARED/app.js" "$DIR/config.xml" "$DIR/tizen-bridge.js" "$STAGE/"
-sed 's|<script src="app.js"></script>|<script src="$WEBAPIS/webapis/webapis.js"></script>\n  <script src="tizen-bridge.js"></script>\n  <script src="app.js"></script>|' \
-  "$SHARED/index.html" > "$STAGE/index.html"
+cp -R "$DIR/app/." "$STAGE/"
+rm -f "$STAGE/js/overrides.js"
+cp "$DIR/config.xml" "$STAGE/"
+# Samsung's webapis.js is served by the TV itself
+sed -i '' 's|<!--TIZEN_WEBAPIS-->|<script src="$WEBAPIS/webapis/webapis.js"></script>|' "$STAGE/index.html"
 
 if command -v tizen >/dev/null 2>&1; then
+  rm -f "$DIST"/*.wgt
   tizen package -t wgt -o "$DIST" -- "$STAGE"
   echo "Built Samsung Tizen .wgt in $DIST"
 else

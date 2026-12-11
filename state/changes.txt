@@ -7,3 +7,12 @@ disable com.amazon.client.metrics.api
 disable com.amazon.dp.logger
 disable com.amazon.logan
 disable com.amazon.wirelessmetrics.service
+disable com.amazon.tv.forcedotaupdater.v2
+disable com.amazon.vizzini
+disable com.amazon.alexa.externalmediaplayer.fireos
+disable com.amazon.tv.alexanotifications
+disable com.amazon.hedwig
+disable com.amazon.client.metrics.api
+disable com.amazon.dp.logger
+disable com.amazon.logan
+disable com.amazon.wirelessmetrics.service
